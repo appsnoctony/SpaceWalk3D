@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101d19"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>SpaceWalk 3D</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./pwa-assets/icon-192.png"><link rel="icon" href="./pwa-assets/icon-192.png"><link rel="stylesheet" href="./pwa.css"></head>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101d19"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>SpaceWalk 3D</title><link rel="manifest" href="./manifest.webmanifest?v=031"><link rel="apple-touch-icon" href="./icon-192.png"><link rel="icon" href="./icon-192.png"><link rel="stylesheet" href="./pwa.css?v=031"><style>#boot-status{font:12px system-ui;padding:7px 16px;text-align:center;background:#192d23;color:#c4d8c8;overflow-wrap:anywhere}#boot-status.boot-error{background:#482b24;color:#ffded3}#boot-status.boot-ready{color:#b7f2ca}</style></head>
 <body>
 <header><div class="brand"><span class="mark">◈</span> SpaceWalk <b>3D</b></div><button class="quiet" id="install" hidden>Instalar</button><span class="local" id="connection">En este dispositivo</span></header>
-<main>
+<div id="boot-status" class="boot-pending" role="status" aria-live="polite">Versión 0.3.1 · Iniciando aplicación…</div><main>
 <section id="projects-screen" class="screen">
   <div class="hero"><h1>Explora el espacio<br>desde dentro.</h1><p>Captura un inmueble y reconstruye una nube de puntos 3D localmente.</p><button id="new-project" class="primary">＋ Nuevo inmueble</button></div>
   <div class="section-head"><h2>Mis inmuebles</h2><span id="project-count"></span></div><div id="projects" class="project-list"></div>
@@ -39,4 +39,13 @@
 <div id="notice" role="status" aria-live="polite" hidden></div>
 <nav class="bottom-nav"><button data-tab="projects" class="active"><span>▦</span>Inmuebles</button><button data-tab="capture"><span>◎</span>Capturar</button><button data-tab="viewer"><span>◈</span>Recorridos</button><button data-tab="settings"><span>⚙</span>Ajustes</button></nav>
 <dialog id="project-dialog"><form id="project-form"><h2>Nuevo inmueble</h2><label for="new-name">Nombre del proyecto</label><input id="new-name" placeholder="Ej. Oficina Central" maxlength="100" required><div class="dialog-actions"><button type="button" class="secondary" id="cancel-project">Cancelar</button><button class="primary" type="submit">Crear</button></div></form></dialog>
-<script src="./pwa-app.js" type="module"></script></body></html>
+<script>
+(function(){
+const bar=document.getElementById('boot-status');
+const report=(message)=>{bar.textContent='Error de inicio · '+message;bar.className='boot-error';};
+window.addEventListener('error',event=>{if(event.message)report(event.message);});
+window.addEventListener('unhandledrejection',event=>report(event.reason?.message||String(event.reason)));
+const timer=setTimeout(()=>{if(bar.className==='boot-pending')report('El arranque tarda demasiado. Cierra otras pestañas de SpaceWalk, recarga y conserva los datos del sitio.');},15000);
+import('./pwa-app.js?v=031').then(()=>clearTimeout(timer)).catch(e=>{clearTimeout(timer);report(e.message+' · Revisa que los archivos de la actualización estén en la raíz.');});
+})();
+</script></body></html>

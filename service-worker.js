@@ -1,6 +1,6 @@
 const PREFIX='spacewalk-pwa-'+self.registration.scope+'-';
-const CACHE=PREFIX+'v030';
-const FILES=['./','./index.html','./pwa.css','./pwa-app.js','./guide.js','./storage.js','./zip.js','./ply.js','./renderer.js','./local/math.js','./local/geometry.js','./local/features.js','./local/gpu-match.js','./local/sfm.js','./local/video.js','./local/export.js','./local/reconstruct-worker.js','./manifest.webmanifest','./pwa-assets/icon-192.png','./pwa-assets/icon-512.png','./pwa-assets/demo.ply','./pwa-assets/diagnostic.mp4'];
+const CACHE=PREFIX+'v031';
+const FILES=['./','./index.html','./pwa.css?v=031','./pwa-app.js?v=031','./guide.js?v=031','./storage.js?v=031','./zip.js?v=031','./ply.js?v=031','./renderer.js?v=031','./math.js','./geometry.js','./features.js','./gpu-match.js','./sfm.js','./video.js?v=031','./export.js','./reconstruct-worker.js','./manifest.webmanifest?v=031','./icon-192.png','./icon-512.png','./demo.ply','./diagnostic.mp4'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{

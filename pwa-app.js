@@ -1,9 +1,9 @@
-import {CaptureGuide,chooseMime,videoExtension} from './guide.js';
-import * as store from './storage.js';
-import {makeZip} from './zip.js';
-import {runLocal} from './local/video.js';
-import {parsePLY} from './ply.js';
-import {Renderer} from './renderer.js';
+import {CaptureGuide,chooseMime,videoExtension} from './guide.js?v=031';
+import * as store from './storage.js?v=031';
+import {makeZip} from './zip.js?v=031';
+import {runLocal} from './video.js?v=031';
+import {parsePLY} from './ply.js?v=031';
+import {Renderer} from './renderer.js?v=031';
 const $=id=>document.getElementById(id);
 let db,project=null,clips=[],tab='projects',stream=null,recorder=null,recording=false,finalizing=false,cameraPending=false,started=0,clock=null,chunks=[],recordBytes=0,sensorReady=false,sensorTime=0,sensorTimer=null,guide=new CaptureGuide(),renderer=null,busy=false,noticeTimer,installPrompt=null,viewGeneration=0;
 let localModel=null,localAbort=null,poseIndex=0,trajectory=[];
@@ -114,7 +114,7 @@ $('record').onclick=guard(async()=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&recording){stopRecording();notice('Grabación pausada al salir de la app.');}});
 window.addEventListener('pagehide',()=>{if(recording)stopRecording();stream?.getTracks().forEach(t=>t.stop());});
-$('load-diagnostic').onclick=guard(async()=>{if(locked())return;if(!confirm('Se añadirá un video sintético de calibración a este proyecto. Selecciónalo individualmente para no mezclarlo con videos reales.'))return;busy=true;cameraButtons();try{const r=await fetch('./pwa-assets/diagnostic.mp4');if(!r.ok)throw Error('Video de diagnóstico no disponible.');await addClip(await r.blob(),'diagnostico-sintetico.mp4',5000,{source:'synthetic-diagnostic'});notice('Video de diagnóstico guardado. Selecciónalo para reconstruir.');}finally{busy=false;cameraButtons();await renderProject();const c=clips.findLast(x=>x.metadata?.source==='synthetic-diagnostic');if(c)$('local-clip').value=c.id;}});
+$('load-diagnostic').onclick=guard(async()=>{if(locked())return;if(!confirm('Se añadirá un video sintético de calibración a este proyecto. Selecciónalo individualmente para no mezclarlo con videos reales.'))return;busy=true;cameraButtons();try{const r=await fetch('./diagnostic.mp4');if(!r.ok)throw Error('Video de diagnóstico no disponible.');await addClip(await r.blob(),'diagnostico-sintetico.mp4',5000,{source:'synthetic-diagnostic'});notice('Video de diagnóstico guardado. Selecciónalo para reconstruir.');}finally{busy=false;cameraButtons();await renderProject();const c=clips.findLast(x=>x.metadata?.source==='synthetic-diagnostic');if(c)$('local-clip').value=c.id;}});
 function showLocalModel(){
  const m=localModel;$('local-result').hidden=!m;if(!m)return;
  const t=m.stats;$('local-metrics').textContent=(m.synthetic?'DIAGNÓSTICO SINTÉTICO · ':'')+t.points+' puntos · '+t.registered+'/'+t.frames+' vistas registradas · '+t.clips+'/'+t.totalClips+' clips conectados · '+t.engine;
@@ -154,7 +154,7 @@ async function openModel(dataPromise,name,demo,cameras=[],isLocal=false){
  try{const data=await dataPromise;if(!renderer)renderer=new Renderer($('canvas'));if(gen!==viewGeneration)return;const model=parsePLY(data);renderer.load(model,demo);trajectory=cameras;poseIndex=0;renderer.setTrajectory(trajectory);updateTrajectory();lastModel=name;$('viewer-placeholder').hidden=true;$('walk-controls').hidden=false;$('model-info').textContent=(demo?'Escena sintética · ':isLocal?'Fotogrametría dispersa · ':'Modelo PLY · ')+model.count.toLocaleString()+' / '+model.total.toLocaleString()+(isLocal?' puntos representados como splats':' gaussianas');}
  catch(e){$('model-info').textContent='No se pudo abrir el modelo';$('viewer-placeholder').hidden=false;throw e;}
 }
-async function demo(){await openModel(fetch('./pwa-assets/demo.ply').then(r=>{if(!r.ok)throw Error('Demo no disponible');return r.arrayBuffer();}),'Sala de demostración',true);}
+async function demo(){await openModel(fetch('./demo.ply').then(r=>{if(!r.ok)throw Error('Demo no disponible');return r.arrayBuffer();}),'Sala de demostración',true);}
 $('open-demo').onclick=$('viewer-demo').onclick=guard(demo);
 $('ply-file').onchange=guard(async()=>{const f=$('ply-file').files[0];$('ply-file').value='';if(f){if(f.size>250*1024*1024)throw Error('PLY demasiado grande para este visor móvil (250 MB).');await openModel(f.arrayBuffer(),f.name,false);}});
 function updateTrajectory(){ $('trajectory-control').hidden=trajectory.length<2;$('trajectory-label').textContent='Vista capturada '+(poseIndex+1)+' / '+trajectory.length;$('pose-prev').disabled=poseIndex<=0;$('pose-next').disabled=poseIndex>=trajectory.length-1;}
@@ -168,5 +168,5 @@ $('install').onclick=guard(async()=>{if(installPrompt){await installPrompt.promp
 function online(){$('connection').textContent=navigator.onLine?'En este dispositivo':'Sin conexión';}
 window.addEventListener('online',online);window.addEventListener('offline',online);online();
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('./service-worker.js').catch(()=>notice('No se pudo habilitar la caché sin conexión.'));
-try{db=await store.openStore();await renderProjects();}catch(e){notice('No se pudo abrir el almacenamiento local: '+(e.message||'verifica permisos y cierra otras pestañas.'));}
+try{db=await store.openStore();await renderProjects();document.getElementById('boot-status').textContent='Versión 0.3.1 · Lista';document.getElementById('boot-status').className='boot-ready';}catch(e){const status=document.getElementById('boot-status');status.textContent='Almacenamiento local no disponible: '+(e.message||'verifica permisos y cierra otras pestañas.');status.className='boot-error';notice(status.textContent);}
 cameraButtons();drawGuide();
