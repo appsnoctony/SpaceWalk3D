@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {CaptureGuide,chooseMime,videoExtension} from '../docs/guide.js';
+import {makeZip,crc32} from '../docs/zip.js';
+import {parsePLY} from '../docs/ply.js';
+test('guide only counts recording and stable direction',()=>{const g=new CaptureGuide();for(let i=0;i<6;i++)g.sample(0,90,200*i,false);assert.equal(g.complete,0);for(let i=6;i<10;i++)g.sample(0,90,200*i,true);assert.equal(g.complete,1);g.sample(90,90,2100,true);assert.equal(g.fast,true);g.reset();assert.equal(g.percent,0);});
+test('manual guidance is explicit and only marks during recording',()=>{const g=new CaptureGuide();assert.equal(g.mark(false),false);assert.equal(g.mark(true),true);assert.equal(g.manualUsed,true);assert.equal(g.complete,1);});
+test('recorder MIME and extension fallback',()=>{assert.equal(chooseMime({isTypeSupported:t=>t==='video/webm'}),'video/webm');assert.equal(videoExtension('video/mp4;codecs=avc1'),'mp4');});
+test('ZIP CRC and local header',async()=>{const b=new Blob(['123456789']);assert.equal(await crc32(b),0xcbf43926);const zip=await makeZip([{name:'test.txt',blob:b}]);const raw=new Uint8Array(await zip.arrayBuffer());const d=new DataView(raw.buffer);assert.equal(d.getUint32(0,true),0x04034b50);assert.equal(d.getUint32(14,true),0xcbf43926);assert.equal(d.getUint32(raw.length-22,true),0x06054b50);});
+test('demo bundled PLY parses without a backend',()=>{const b=fs.readFileSync(new URL('../docs/pwa-assets/demo.ply',import.meta.url));const m=parsePLY(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));assert.equal(m.count,27355);});
+test('manifest relative paths work from GitHub subdirectory',()=>{const m=JSON.parse(fs.readFileSync(new URL('../docs/manifest.webmanifest',import.meta.url),'utf8'));assert.equal(m.start_url,'./');assert.equal(m.scope,'./');for(const icon of m.icons)assert.ok(fs.existsSync(new URL('../docs/'+icon.src,import.meta.url)));});
+test('all precache files exist',()=>{const source=fs.readFileSync(new URL('../docs/service-worker.js',import.meta.url),'utf8');const files=source.match(/const FILES=\[(.*?)\]/)[1].match(/'([^']+)'/g).map(x=>x.slice(1,-1));for(const f of files)assert.ok(fs.existsSync(new URL('../docs/'+f,import.meta.url)),f);});
